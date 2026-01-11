@@ -1,324 +1,154 @@
-import React, { useState } from 'react';
-import { 
-  CheckCircle2, 
-  XCircle, 
-  RefreshCcw, 
-  ChevronRight, 
-  ChevronLeft, 
-  Award, 
-  BookOpen,
-  Edit3,
-  ArrowRightLeft,
-  Zap,
-  Quote,
-  MapPin,
-  Move
-} from 'lucide-react';
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phrasal Verb Mastery</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap'); body { font-family: 'Inter', sans-serif; }</style>
+</head>
+<body>
+    <div id="root"></div>
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        const Icon = ({ name, size = 24, className = "" }) => {
+            useEffect(() => { if (window.lucide) window.lucide.createIcons(); }, [name]);
+            return <i data-lucide={name} style={{ width: size, height: size }} className={className}></i>;
+        };
 
-const App = () => {
-  const [currentSection, setCurrentSection] = useState(0);
-  const [userAnswers, setUserAnswers] = useState({});
-  const [feedback, setFeedback] = useState({});
-  const [score, setScore] = useState(0);
-  const [discoveryPos, setDiscoveryPos] = useState('end'); // 'middle' or 'end'
+        const App = () => {
+            const [currentSection, setCurrentSection] = useState(0);
+            const [userAnswers, setUserAnswers] = useState({});
+            const [feedback, setFeedback] = useState({});
+            const [score, setScore] = useState(0);
+            const [discoveryPos, setDiscoveryPos] = useState('end');
 
-  const sections = [
-    { id: 'discovery', title: '01. Discovery Slider' },
-    { id: 'sorting', title: '02. Sorting Station' },
-    { id: 'mechanics', title: '03. Word Order Lab' },
-    { id: 'context', title: '04. Situations & Logic' },
-    { id: 'summary', title: 'Final Mastery' }
-  ];
+            const sections = [
+                { id: 'discovery', title: '01. Discovery Slider' },
+                { id: 'sorting', title: '02. Sorting Station' },
+                { id: 'mechanics', title: '03. Word Order Lab' },
+                { id: 'context', title: '04. Situations & Logic' },
+                { id: 'summary', title: 'Final Mastery' }
+            ];
 
-  // --- CONSOLIDATED DATA ---
-  const data = {
-    sorting: [
-      { id: 's1', verb: "call off", type: "S" },
-      { id: 's2', verb: "look after", type: "I" },
-      { id: 's3', verb: "pick up", type: "S" },
-      { id: 's4', verb: "rely on", type: "I" },
-      { id: 's5', verb: "turn off", type: "S" },
-      { id: 's6', verb: "get over", type: "I" },
-      { id: 's7', verb: "deal with", type: "I" },
-      { id: 's8', verb: "hang up", type: "S" },
-      { id: 's9', verb: "put on", type: "S" },
-      { id: 's10', verb: "take off", type: "S" },
-      { id: 's11', verb: "look for", type: "I" },
-      { id: 's12', verb: "get on", type: "I" }
-    ],
-    mechanics: [
-      { id: 'm1', q: "Which is correct? (Object: IT)", opts: ["Turn it off.", "Turn off it."], a: 0 },
-      { id: 'm2', q: "Which is correct? (Object: THE KIDS)", opts: ["Pick the kids up.", "Both are correct."], a: 1 },
-      { id: 'm3', q: "Which is correct? (Object: THEM)", opts: ["Put on them.", "Put them on."], a: 1 },
-      { id: 'm4', q: "Which is correct? (Object: THE BABY)", opts: ["Look after the baby.", "Look the baby after."], a: 0 },
-      { id: 'm5', q: "Correct the sentence:", type: 'text', qText: "He picked up it.", correct: "He picked it up." },
-      { id: 'm6', q: "Correct the sentence:", type: 'text', qText: "Wait me for.", correct: "Wait for me." },
-      { id: 'm7', q: "Which is correct? (Object: HER)", opts: ["She takes after her.", "She takes her after."], a: 0 },
-      { id: 'm8', q: "Correct the sentence:", type: 'text', qText: "She put on it.", correct: "She put it on." },
-      { id: 'm9', q: "Correct the sentence:", type: 'text', qText: "I ran my friend into.", correct: "I ran into my friend." },
-      { id: 'm10', q: "Which is correct? (Object: THEM)", opts: ["Throw them away.", "Throw away them."], a: 0 },
-      { id: 'm11', q: "Correct the sentence:", type: 'text', qText: "She looked the dog after.", correct: "She looked after the dog." },
-      { id: 'm12', q: "Which is correct? (Object: THE LIGHTS)", opts: ["Turn off the lights.", "Both are correct."], a: 1 }
-    ],
-    context: [
-      { id: 'c1', type: 'situation', q: "You want someone to end a phone call.", opts: ["Hang up it.", "Hang it up."], a: 1 },
-      { id: 'c2', type: 'situation', q: "You lost your keys and you are looking.", opts: ["I'm looking them for.", "I'm looking for them."], a: 1 },
-      { id: 'c3', type: 'reason', q: "Why is 'look the baby after' wrong?", opts: ["Inseparable verbs cannot split", "Wrong verb choice"], a: 0 },
-      { id: 'c4', type: 'reason', q: "Why can't we say 'Turn off it'?", opts: ["Pronouns MUST go in the middle of separable verbs", "It is an irregular verb"], a: 0 },
-      { id: 'c5', type: 'situation', q: "You found a wallet on the floor.", opts: ["I picked up it.", "I picked it up."], a: 1 },
-      { id: 'c6', type: 'reason', q: "Why is 'run into' inseparable?", opts: ["It is a prepositional verb", "It only describes accidents"], a: 0 },
-      { id: 'c7', type: 'situation', q: "At a store, you want to test a shirt.", opts: ["Can I try it on?", "Can I try on it?"], a: 0 },
-      { id: 'c8', type: 'reason', q: "Why is 'I rely my parents on' wrong?", opts: ["Rely on is an inseparable verb", "Parents is a plural noun"], a: 0 },
-      { id: 'c9', type: 'situation', q: "You are removing your hat.", opts: ["Take off it.", "Take it off."], a: 1 }
-    ]
-  };
+            const data = {
+                sorting: [
+                    { id: 's1', verb: "call off", type: "S" }, { id: 's2', verb: "look after", type: "I" },
+                    { id: 's3', verb: "pick up", type: "S" }, { id: 's4', verb: "rely on", type: "I" },
+                    { id: 's5', verb: "turn off", type: "S" }, { id: 's6', verb: "get over", type: "I" },
+                    { id: 's7', verb: "deal with", type: "I" }, { id: 's8', verb: "hang up", type: "S" },
+                    { id: 's9', verb: "put on", type: "S" }, { id: 's10', verb: "take off", type: "S" },
+                    { id: 's11', verb: "look for", type: "I" }, { id: 's12', verb: "get on", type: "I" }
+                ],
+                mechanics: [
+                    { id: 'm1', q: "Which is correct? (Object: IT)", opts: ["Turn it off.", "Turn off it."], a: 0 },
+                    { id: 'm2', q: "Which is correct? (Object: THE KIDS)", opts: ["Pick the kids up.", "Both are correct."], a: 1 },
+                    { id: 'm3', q: "Which is correct? (Object: THEM)", opts: ["Put on them.", "Put them on."], a: 1 },
+                    { id: 'm4', q: "Which is correct? (Object: THE BABY)", opts: ["Look after the baby.", "Look the baby after."], a: 0 },
+                    { id: 'm5', q: "Correct the sentence: 'He picked up it.'", type: 'text', correct: "He picked it up." },
+                    { id: 'm7', q: "Which is correct? (Object: HER)", opts: ["She takes after her.", "She takes her after."], a: 0 },
+                    { id: 'm10', q: "Which is correct? (Object: THEM)", opts: ["Throw them away.", "Throw away them."], a: 0 }
+                ],
+                context: [
+                    { id: 'c1', type: 'situation', q: "You want someone to end a phone call.", opts: ["Hang up it.", "Hang it up."], a: 1 },
+                    { id: 'c4', type: 'reason', q: "Why can't we say 'Turn off it'?", opts: ["Pronouns MUST go in the middle", "It is an irregular verb"], a: 0 },
+                    { id: 'c7', type: 'situation', q: "At a store, you want to test a shirt.", opts: ["Can I try it on?", "Can I try on it?"], a: 0 }
+                ]
+            };
 
-  const handleAnswer = (qid, answer, isCorrect) => {
-    if (feedback[qid]) return;
-    setUserAnswers(prev => ({ ...prev, [qid]: answer }));
-    setFeedback(prev => ({ ...prev, [qid]: isCorrect ? 'correct' : 'wrong' }));
-    if (isCorrect) setScore(s => s + 10);
-  };
+            const handleAnswer = (qid, answer, isCorrect) => {
+                if (feedback[qid]) return;
+                setUserAnswers(prev => ({ ...prev, [qid]: answer }));
+                setFeedback(prev => ({ ...prev, [qid]: isCorrect ? 'correct' : 'wrong' }));
+                if (isCorrect) setScore(s => s + 10);
+            };
 
-  const SectionHeader = ({ title, icon: Icon }) => (
-    <div className="flex items-center gap-3 mb-6 border-b pb-4 border-slate-100">
-      <div className="p-2 bg-indigo-50 rounded-lg text-indigo-600">
-        <Icon size={24} />
-      </div>
-      <h2 className="text-xl font-bold text-slate-800 uppercase tracking-tight">{title}</h2>
-    </div>
-  );
+            return (
+                <div className="min-h-screen bg-slate-50 p-4 md:p-8">
+                    <div className="max-w-3xl mx-auto">
+                        <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-6 flex justify-between items-center">
+                            <div className="flex gap-1">{sections.map((_, i) => (<div key={i} className={`h-1.5 w-12 rounded-full ${i <= currentSection ? 'bg-indigo-500' : 'bg-slate-100'}`} />))}</div>
+                            <div className="bg-indigo-50 px-4 py-2 rounded-xl text-indigo-600 font-black">{score} pts</div>
+                        </div>
 
-  return (
-    <div className="min-h-screen bg-slate-50 font-sans text-slate-900 p-4 md:p-8">
-      <div className="max-w-3xl mx-auto">
-        
-        {/* Progress */}
-        <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-6 flex justify-between items-center">
-          <div className="flex gap-1">
-            {sections.map((_, i) => (
-              <div key={i} className={`h-1.5 w-12 rounded-full transition-all ${i <= currentSection ? 'bg-indigo-500' : 'bg-slate-100'}`} />
-            ))}
-          </div>
-          <div className="bg-indigo-50 px-4 py-2 rounded-xl text-indigo-600 font-black text-lg">
-            {score} pts
-          </div>
-        </div>
+                        <div className="bg-white rounded-3xl shadow-xl border border-slate-100 p-6 md:p-10 min-h-[500px]">
+                            {currentSection === 0 && (
+                                <div className="text-center">
+                                    <h2 className="text-xl font-bold mb-4">01. Visual Rule</h2>
+                                    <div className="bg-indigo-50 p-8 rounded-3xl mb-8">
+                                        <div className="flex justify-center items-center gap-4 text-3xl font-mono h-20">
+                                            <span className="text-indigo-600">Turn</span>
+                                            {discoveryPos === 'middle' && <span className="bg-yellow-200 px-4 py-2 rounded-xl border-2 border-yellow-400">it</span>}
+                                            <span className="text-indigo-600">off</span>
+                                            {discoveryPos === 'end' && <span className="bg-yellow-200 px-4 py-2 rounded-xl border-2 border-yellow-400">it</span>}
+                                        </div>
+                                        <button onClick={() => setDiscoveryPos(discoveryPos === 'end' ? 'middle' : 'end')} className="bg-indigo-600 text-white px-6 py-2 rounded-xl font-bold">Slide Object</button>
+                                    </div>
+                                    <p className="font-bold text-lg">{discoveryPos === 'middle' ? "✅ Turn it off." : "❌ Turn off it."}</p>
+                                </div>
+                            )}
 
-        <div className="bg-white rounded-3xl shadow-xl border border-slate-100 p-6 md:p-10 min-h-[520px]">
-          
-          {/* SECTION 1: DISCOVERY SLIDER (Visual Logic) */}
-          {currentSection === 0 && (
-            <div>
-              <SectionHeader title="01. The Visual Rule" icon={ArrowRightLeft} />
-              <p className="text-slate-500 mb-8">Click to see how objects move in <b>Separable</b> verbs.</p>
-              
-              <div className="bg-indigo-50 p-8 rounded-3xl border border-indigo-100 text-center">
-                <div className="flex justify-center items-center gap-4 text-3xl font-mono mb-8 h-20">
-                  <span className="font-bold text-indigo-600">Turn</span>
-                  {discoveryPos === 'middle' && <span className="bg-yellow-200 px-4 py-2 rounded-xl border-2 border-yellow-400 shadow-sm animate-in zoom-in duration-300">it</span>}
-                  <span className="font-bold text-indigo-600">off</span>
-                  {discoveryPos === 'end' && <span className="bg-yellow-200 px-4 py-2 rounded-xl border-2 border-yellow-400 shadow-sm animate-in zoom-in duration-300">it</span>}
-                </div>
-                
-                <button 
-                  onClick={() => setDiscoveryPos(discoveryPos === 'end' ? 'middle' : 'end')}
-                  className="bg-indigo-600 text-white px-8 py-3 rounded-2xl font-bold flex items-center gap-2 mx-auto hover:bg-indigo-700 transition-all shadow-lg"
-                >
-                  <Move size={20} /> Slide Object
-                </button>
-              </div>
-              
-              <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className={`p-4 rounded-2xl border-2 transition-all ${discoveryPos === 'middle' ? 'border-green-500 bg-green-50' : 'border-slate-100 opacity-50'}`}>
-                  <p className="font-bold text-center">✅ Turn it off.</p>
-                </div>
-                <div className={`p-4 rounded-2xl border-2 transition-all ${discoveryPos === 'end' ? 'border-red-500 bg-red-50' : 'border-slate-100 opacity-50'}`}>
-                  <p className="font-bold text-center">❌ Turn off it.</p>
-                </div>
-              </div>
-            </div>
-          )}
+                            {currentSection === 1 && (
+                                <div>
+                                    <h2 className="text-xl font-bold mb-6 text-center underline decoration-indigo-300">02. Sorting Station</h2>
+                                    <div className="grid gap-3">
+                                        {data.sorting.map((q) => (
+                                            <div key={q.id} className="p-4 bg-slate-50 rounded-2xl flex justify-between items-center">
+                                                <span className="font-bold text-lg">{q.verb}</span>
+                                                <div className="flex gap-2">
+                                                    {['S', 'I'].map(type => (
+                                                        <button key={type} onClick={() => handleAnswer(q.id, type, type === q.type)} className={`w-24 py-2 rounded-xl font-bold border-b-4 ${feedback[q.id] ? (type === q.type ? 'bg-green-500 text-white' : 'opacity-20') : 'bg-white border-slate-200'}`}>{type === 'S' ? 'Separable' : 'Inseparable'}</button>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
 
-          {/* SECTION 2: SORTING STATION (Categorization) */}
-          {currentSection === 1 && (
-            <div>
-              <SectionHeader title="02. Sorting Station" icon={Move} />
-              <p className="text-slate-500 mb-6">Is the verb Separable (Splits) or Inseparable (Glue)?</p>
-              <div className="grid grid-cols-1 gap-3">
-                {data.sorting.map((q) => (
-                  <div key={q.id} className="p-4 bg-slate-50 border border-slate-100 rounded-2xl flex items-center justify-between">
-                    <span className="font-bold text-lg text-slate-700">{q.verb}</span>
-                    <div className="flex gap-2">
-                      {['S', 'I'].map(type => (
-                        <button
-                          key={type}
-                          disabled={feedback[q.id]}
-                          onClick={() => handleAnswer(q.id, type, type === q.type)}
-                          className={`w-24 py-2 rounded-xl font-bold transition-all border-b-4 ${
-                            feedback[q.id]
-                              ? (type === q.type ? 'bg-green-500 border-green-700 text-white' : (userAnswers[q.id] === type ? 'bg-red-500 border-red-700 text-white' : 'opacity-20 bg-slate-200'))
-                              : 'bg-white border-slate-200 hover:border-indigo-500'
-                          }`}
-                        >
-                          {type === 'S' ? 'Separable' : 'Inseparable'}
-                        </button>
-                      ))}
+                            {currentSection === 2 && (
+                                <div>
+                                    <h2 className="text-xl font-bold mb-6 text-center">03. Word Order Lab</h2>
+                                    <div className="space-y-4">
+                                        {data.mechanics.map((q) => (
+                                            <div key={q.id} className="p-4 border rounded-2xl bg-slate-50">
+                                                <p className="font-bold mb-3">{q.q}</p>
+                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                                                    {q.opts ? q.opts.map((opt, idx) => (
+                                                        <button key={idx} onClick={() => handleAnswer(q.id, idx, idx === q.a)} className={`p-3 text-left rounded-xl border-2 ${feedback[q.id] ? (idx === q.a ? 'bg-green-500 text-white' : 'opacity-50') : 'bg-white border-slate-200'}`}>{opt}</button>
+                                                    )) : <input type="text" placeholder="Type here..." className="p-3 rounded-xl border-2" onKeyDown={(e) => {if(e.key === 'Enter') handleAnswer(q.id, e.target.value, e.target.value.toLowerCase().includes("picked it up"))}} />}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {currentSection === 4 && (
+                                <div className="text-center py-10">
+                                    <div className="mb-6 inline-block p-8 bg-indigo-50 rounded-full text-indigo-600"><Icon name="award" size={60} /></div>
+                                    <h2 className="text-3xl font-black mb-2 uppercase">Mission Complete</h2>
+                                    <p className="text-slate-500 mb-8">You mastered phrasal verb word order!</p>
+                                    <button onClick={() => window.location.reload()} className="px-10 py-3 bg-slate-900 text-white rounded-xl font-bold">Restart Training</button>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="mt-8 flex justify-between items-center">
+                            <button disabled={currentSection === 0} onClick={() => setCurrentSection(s => s - 1)} className={`font-bold ${currentSection === 0 ? 'opacity-0' : 'text-slate-400'}`}>Previous</button>
+                            <button disabled={currentSection === 4} onClick={() => setCurrentSection(s => s + 1)} className={`bg-indigo-600 text-white px-8 py-2 rounded-xl font-bold ${currentSection === 4 ? 'opacity-0' : ''}`}>Next</button>
+                        </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* SECTION 3: WORD ORDER LAB (Mechanical Practice) */}
-          {currentSection === 2 && (
-            <div>
-              <SectionHeader title="03. Word Order Lab" icon={ChevronRight} />
-              <div className="space-y-6">
-                {data.mechanics.map((q) => (
-                  <div key={q.id} className="p-5 border border-slate-100 rounded-3xl bg-slate-50">
-                    <p className="font-bold text-slate-800 mb-4">{q.q}</p>
-                    
-                    {q.type === 'text' ? (
-                      <div className="space-y-2">
-                        <p className="font-mono text-red-500 italic">"{q.qText}"</p>
-                        <input 
-                          type="text"
-                          placeholder="Type correct sentence..."
-                          disabled={feedback[q.id]}
-                          className={`w-full p-4 rounded-xl border-2 outline-none transition-all ${
-                            feedback[q.id] 
-                              ? (feedback[q.id] === 'correct' ? 'border-green-500 bg-green-50' : 'border-red-500 bg-red-50')
-                              : 'border-slate-200 focus:border-indigo-500'
-                          }`}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              const isCorrect = e.target.value.trim().toLowerCase().replace(/[.!?]/g, "") === q.correct.toLowerCase().replace(/[.!?]/g, "");
-                              handleAnswer(q.id, e.target.value, isCorrect);
-                            }
-                          }}
-                        />
-                        {feedback[q.id] === 'wrong' && <p className="text-xs text-indigo-600 font-bold">Answer: {q.correct}</p>}
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                        {q.opts.map((opt, idx) => (
-                          <button
-                            key={idx}
-                            disabled={feedback[q.id]}
-                            onClick={() => handleAnswer(q.id, idx, idx === q.a)}
-                            className={`p-3 text-left rounded-xl text-sm font-semibold border-2 transition-all ${
-                              feedback[q.id]
-                                ? (idx === q.a ? 'bg-green-500 border-green-500 text-white' : (userAnswers[q.id] === idx ? 'bg-red-500 border-red-500 text-white' : 'opacity-50 bg-white'))
-                                : 'bg-white border-slate-200 hover:border-indigo-400'
-                            }`}
-                          >
-                            {opt}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* SECTION 4: SITUATIONS & LOGIC (Reasoning) */}
-          {currentSection === 3 && (
-            <div>
-              <SectionHeader title="04. The Logic Check" icon={MapPin} />
-              <div className="space-y-6">
-                {data.context.map((q) => (
-                  <div key={q.id} className={`p-6 rounded-3xl text-white ${q.type === 'situation' ? 'bg-indigo-600' : 'bg-slate-800'}`}>
-                    <div className="flex gap-2 items-center mb-4">
-                      {q.type === 'situation' ? <Zap size={18} className="text-yellow-400"/> : <Quote size={18} className="text-indigo-400"/>}
-                      <p className="font-bold">{q.q}</p>
-                    </div>
-                    <div className="space-y-2">
-                      {q.opts.map((opt, idx) => (
-                        <button
-                          key={idx}
-                          disabled={feedback[q.id]}
-                          onClick={() => handleAnswer(q.id, idx, idx === q.a)}
-                          className={`w-full text-left p-4 rounded-2xl text-sm font-bold transition-all border-2 ${
-                            feedback[q.id]
-                              ? (idx === q.a ? 'bg-green-500 border-green-500 text-white' : (userAnswers[q.id] === idx ? 'bg-red-500 border-red-500 text-white' : 'opacity-20'))
-                              : 'bg-white/10 border-white/10 hover:border-white hover:bg-white/20'
-                          }`}
-                        >
-                          {opt}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* SECTION 5: SUMMARY */}
-          {currentSection === 4 && (
-            <div className="text-center py-10">
-              <div className="mb-10 inline-block p-10 bg-indigo-50 rounded-full animate-bounce">
-                <Award size={80} className="text-indigo-600" />
-              </div>
-              <h2 className="text-4xl font-black text-slate-800 mb-2 tracking-tighter uppercase">Mission Complete</h2>
-              <p className="text-slate-400 mb-10">You've mastered phrasal verb word order.</p>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-left mb-12">
-                <div className="p-6 bg-green-50 rounded-3xl border border-green-100">
-                  <h4 className="font-bold text-green-800 mb-1">Noun Placement</h4>
-                  <p className="text-xs text-green-700">Nouns are flexible: "Pick the kids up" or "Pick up the kids" are both OK.</p>
                 </div>
-                <div className="p-6 bg-amber-50 rounded-3xl border border-amber-100">
-                  <h4 className="font-bold text-amber-800 mb-1">Pronoun Rule</h4>
-                  <p className="text-xs text-amber-700">Pronouns (it/them) MUST go in the middle of separable verbs. "Turn it off."</p>
-                </div>
-              </div>
+            );
+        };
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
 
-              <button 
-                onClick={() => window.location.reload()}
-                className="px-12 py-4 bg-slate-900 text-white rounded-2xl font-bold hover:bg-indigo-600 transition-all flex items-center gap-2 mx-auto"
-              >
-                <RefreshCcw size={20} /> Restart Training
-              </button>
-            </div>
-          )}
-
-        </div>
-
-        {/* Footer Navigation */}
-        <div className="mt-8 flex justify-between items-center">
-          <button
-            disabled={currentSection === 0}
-            onClick={() => setCurrentSection(s => s - 1)}
-            className={`flex items-center gap-2 font-bold px-4 py-2 rounded-xl transition-all ${
-              currentSection === 0 ? 'opacity-0' : 'text-slate-400 hover:text-slate-800'
-            }`}
-          >
-            <ChevronLeft /> Previous
-          </button>
-
-          <span className="text-[10px] font-black text-slate-300 uppercase tracking-widest">
-            {sections[currentSection].id}
-          </span>
-
-          <button
-            disabled={currentSection === sections.length - 1}
-            onClick={() => setCurrentSection(s => s + 1)}
-            className={`flex items-center gap-2 font-bold px-6 py-2 rounded-xl transition-all ${
-              currentSection === sections.length - 1 ? 'opacity-0' : 'bg-indigo-600 text-white'
-            }`}
-          >
-            Next <ChevronRight />
-          </button>
-        </div>
-
-      </div>
-    </div>
-  );
-};
-
-export default App;
